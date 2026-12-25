@@ -21,7 +21,7 @@ const (
 	API_CHANNEL = "ion-sfu"
 )
 
-//Call dc api
+// Call dc api
 type Call struct {
 	StreamID string `json:"streamId"`
 	Video    string `json:"video"`
@@ -150,6 +150,7 @@ type RTC struct {
 	ctx        context.Context
 	cancel     context.CancelFunc
 	handleOnce sync.Once
+	closeOnce  sync.Once
 	sync.Mutex
 }
 
@@ -910,13 +911,15 @@ func (r *RTC) SubscribeFromEvent(event TrackEvent, audio, video bool, layer stri
 
 // Close client close
 func (r *RTC) Close() {
-	log.Infof("id=%v", r.uid)
-	close(r.notify)
-	if r.pub != nil {
-		r.pub.pc.Close()
-	}
-	if r.sub != nil {
-		r.sub.pc.Close()
-	}
-	r.cancel()
+	r.closeOnce.Do(func() {
+		log.Infof("id=%v", r.uid)
+		close(r.notify)
+		if r.pub != nil {
+			r.pub.pc.Close()
+		}
+		if r.sub != nil {
+			r.sub.pc.Close()
+		}
+		r.cancel()
+	})
 }
